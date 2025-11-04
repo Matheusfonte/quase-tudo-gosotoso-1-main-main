@@ -14,6 +14,11 @@ public class Ingrediente extends EntidadeRaiz implements HttpHandler {
     private String quantidade;
     private ArrayList<Ingrediente> ingredientesRelacionados; // Lista de ingredientes relacionados
 
+    public Ingrediente() {
+        super(0, "");
+        this.ingredientesRelacionados = new ArrayList<>();
+    }
+
     public Ingrediente(int id, String nome, String quantidade) {
         super(id, nome); 
         this.quantidade = quantidade;
