@@ -96,6 +96,8 @@ public class Comentario implements HttpHandler {
         }
     }
 
+    //GET
+
     private void handleGet(HttpExchange exchange) throws IOException {
         StringBuilder json = new StringBuilder("[");
         for (int i = 0; i < comentarios.size(); i++) {
@@ -113,6 +115,8 @@ public class Comentario implements HttpHandler {
             os.write(bytes);
         }
     }
+
+    //POST
 
     private void handlePost(HttpExchange exchange) throws IOException {
         InputStream is = exchange.getRequestBody();
@@ -143,6 +147,8 @@ public class Comentario implements HttpHandler {
             os.write(bytes);
         }
     }
+
+    //PUT
 
     private void handlePut(HttpExchange exchange) throws IOException {
         InputStream is = exchange.getRequestBody();
@@ -179,6 +185,8 @@ public class Comentario implements HttpHandler {
             os.write(bytes);
         }
     }
+
+    //DELETE
 
     private void handleDelete(HttpExchange exchange) throws IOException {
         String query = exchange.getRequestURI().getQuery();

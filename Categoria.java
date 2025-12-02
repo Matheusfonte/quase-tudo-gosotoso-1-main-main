@@ -63,6 +63,8 @@ public class Categoria extends EntidadeRaiz implements HttpHandler {
         }
     }
 
+    //GET
+
     private void handleGet(HttpExchange exchange) throws IOException {
         StringBuilder json = new StringBuilder("[");
         for (int i = 0; i < categorias.size(); i++) {
@@ -80,6 +82,8 @@ public class Categoria extends EntidadeRaiz implements HttpHandler {
             os.write(bytes);
         }
     }
+
+    //POST
 
     private void handlePost(HttpExchange exchange) throws IOException {
         InputStream is = exchange.getRequestBody();
@@ -100,6 +104,8 @@ public class Categoria extends EntidadeRaiz implements HttpHandler {
             os.write(bytes);
         }
     }
+
+    //PUT
 
     private void handlePut(HttpExchange exchange) throws IOException {
         InputStream is = exchange.getRequestBody();
@@ -136,6 +142,8 @@ public class Categoria extends EntidadeRaiz implements HttpHandler {
             os.write(bytes);
         }
     }
+
+    //DELETE
 
     private void handleDelete(HttpExchange exchange) throws IOException {
         String query = exchange.getRequestURI().getQuery();
