@@ -2,6 +2,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,6 +35,9 @@ public class Receita implements HttpHandler {
         this.ingredientes = new ArrayList<>();
         this.comentarios = new ArrayList<>();
     }
+
+    Connection conn = DAO.createConnection();
+        String sql = "INSERT INTO Receita (receita, ativo) VALUES (?,?);";
 
     public int getId() {
         return id;
@@ -98,6 +102,10 @@ public class Receita implements HttpHandler {
             handleGet(exchange);
         } else if (method.equalsIgnoreCase("POST")) {
             handlePost(exchange);
+        } else if (method.equalsIgnoreCase("PUT")) {
+            handlePut(exchange);
+        } else if (method.equalsIgnoreCase("DELETE")) {
+            handleDelete(exchange);
         } else {
             String response = "Método não suportado";
             byte[] bytes = response.getBytes("UTF-8");
@@ -153,6 +161,77 @@ public class Receita implements HttpHandler {
 
         exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
         exchange.sendResponseHeaders(201, bytes.length);
+        try (OutputStream os = exchange.getResponseBody()) {
+            os.write(bytes);
+        }
+    }
+
+    private void handlePut(HttpExchange exchange) throws IOException {
+        InputStream is = exchange.getRequestBody();
+        String body = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+
+        String titulo = body.replaceAll(".*\"titulo\"\\s*:\\s*\"([^\"]+)\".*", "$1");
+        String descricao = body.replaceAll(".*\"descricao\"\\s*:\\s*\"([^\"]+)\".*", "$1");
+        String sId = body.replaceAll(".*\"id\"\\s*:\\s*\"([^\"]+)\".*", "$1");
+        int id = Integer.parseInt(sId);
+
+        Receita recToUpdate = null;
+        for (Receita r : receitas) {
+            if (r.getId() == id) {
+                recToUpdate = r;
+                break;
+            }
+        }
+
+        String response;
+        int responseCode;
+
+        if (recToUpdate != null) {
+            recToUpdate.setTitulo(titulo);
+            recToUpdate.setDescricao(descricao);
+            response = "{\"message\": \"Receita atualizada com sucesso\"}";
+            responseCode = 200;
+        } else {
+            response = "{\"message\": \"Receita não encontrada\"}";
+            responseCode = 404;
+        }
+
+        byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
+        exchange.sendResponseHeaders(responseCode, bytes.length);
+        try (OutputStream os = exchange.getResponseBody()) {
+            os.write(bytes);
+        }
+    }
+
+    private void handleDelete(HttpExchange exchange) throws IOException {
+        String query = exchange.getRequestURI().getQuery();
+        String sId = query.replaceAll(".*id=([0-9]+).*", "$1");
+        int id = Integer.parseInt(sId);
+
+        Receita recToDelete = null;
+        for (Receita r : receitas) {
+            if (r.getId() == id) {
+                recToDelete = r;
+                break;
+            }
+        }
+
+        String response;
+        int responseCode;
+
+        if (recToDelete != null) {
+            receitas.remove(recToDelete);
+            response = "{\"message\": \"Receita excluída com sucesso\"}";
+            responseCode = 200;
+        } else {
+            response = "{\"message\": \"Receita não encontrada\"}";
+            responseCode = 404;
+        }
+
+        byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
+        exchange.sendResponseHeaders(responseCode, bytes.length);
         try (OutputStream os = exchange.getResponseBody()) {
             os.write(bytes);
         }

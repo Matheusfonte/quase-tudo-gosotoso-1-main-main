@@ -2,6 +2,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,6 +29,9 @@ public class Usuario implements HttpHandler {
         this.email = email;
         this.receitas = new ArrayList<>();
     }
+
+    Connection conn = DAO.createConnection();
+        String sql = "INSERT INTO Usuario (usuario, ativo) VALUES (?,?);";
 
     public int getId() {
         return id;
@@ -68,6 +72,10 @@ public class Usuario implements HttpHandler {
             handleGet(exchange);
         } else if (method.equalsIgnoreCase("POST")) {
             handlePost(exchange);
+        } else if (method.equalsIgnoreCase("PUT")) {
+            handlePut(exchange);
+        } else if (method.equalsIgnoreCase("DELETE")) {
+            handleDelete(exchange);
         } else {
             String response = "Método não suportado";
             byte[] bytes = response.getBytes("UTF-8");
@@ -114,6 +122,77 @@ public class Usuario implements HttpHandler {
 
         exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
         exchange.sendResponseHeaders(201, bytes.length);
+        try (OutputStream os = exchange.getResponseBody()) {
+            os.write(bytes);
+        }
+    }
+
+    private void handlePut(HttpExchange exchange) throws IOException {
+        InputStream is = exchange.getRequestBody();
+        String body = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+
+        String nome = body.replaceAll(".*\"nome\"\\s*:\\s*\"([^\"]+)\".*", "$1");
+        String email = body.replaceAll(".*\"email\"\\s*:\\s*\"([^\"]+)\".*", "$1");
+        String sId = body.replaceAll(".*\"id\"\\s*:\\s*\"([^\"]+)\".*", "$1");
+        int id = Integer.parseInt(sId);
+
+        Usuario userToUpdate = null;
+        for (Usuario u : usuarios) {
+            if (u.getId() == id) {
+                userToUpdate = u;
+                break;
+            }
+        }
+
+        String response;
+        int responseCode;
+
+        if (userToUpdate != null) {
+            userToUpdate.setNome(nome);
+            userToUpdate.setEmail(email);
+            response = "{\"message\": \"Usuário atualizado com sucesso\"}";
+            responseCode = 200;
+        } else {
+            response = "{\"message\": \"Usuário não encontrado\"}";
+            responseCode = 404;
+        }
+
+        byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
+        exchange.sendResponseHeaders(responseCode, bytes.length);
+        try (OutputStream os = exchange.getResponseBody()) {
+            os.write(bytes);
+        }
+    }
+
+    private void handleDelete(HttpExchange exchange) throws IOException {
+        String query = exchange.getRequestURI().getQuery();
+        String sId = query.replaceAll(".*id=([0-9]+).*", "$1");
+        int id = Integer.parseInt(sId);
+
+        Usuario userToDelete = null;
+        for (Usuario u : usuarios) {
+            if (u.getId() == id) {
+                userToDelete = u;
+                break;
+            }
+        }
+
+        String response;
+        int responseCode;
+
+        if (userToDelete != null) {
+            usuarios.remove(userToDelete);
+            response = "{\"message\": \"Usuário excluído com sucesso\"}";
+            responseCode = 200;
+        } else {
+            response = "{\"message\": \"Usuário não encontrado\"}";
+            responseCode = 404;
+        }
+
+        byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
+        exchange.sendResponseHeaders(responseCode, bytes.length);
         try (OutputStream os = exchange.getResponseBody()) {
             os.write(bytes);
         }
